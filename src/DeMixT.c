@@ -266,24 +266,6 @@ void Tdemix(double *data, int *nGroup, int *nsamp, int *ngenes, int *nspikein, i
     {
 		//if(i==0) start_t=clock();
         
-        if (nHavepi != 1)  Rprintf("Iteration %d: updating parameters\n", i+1);
-        #ifdef _OPENMP
-         #pragma omp parallel for //openmp
-        for(j=0;j<nG;j++)
-        {
-            gettumor(j, Cid);
-            avgparT[i][j] = p->Tavg[j];
-            sigparT[i][j] = p->Tsigma[j];
-        }
-         #else
-        for(j=0;j<nG;j++)
-        {
-            gettumor(j, Cid);
-            avgparT[i][j] = p->Tavg[j];
-            sigparT[i][j] = p->Tsigma[j];
-        }
-         #endif
-        
       if (nHavepi != 1)  Rprintf("Iteration %d: updating proportions\n", i+1);
         //updating pi value
         if(nHavepi==0)
@@ -336,6 +318,25 @@ void Tdemix(double *data, int *nGroup, int *nsamp, int *ngenes, int *nspikein, i
             }
             if (nHavepi != 1) {};  //Rprintf("\n");
         }
+        // [patched] muT/sigmaT update moved after the pi update (DeMixT 1.2.2 order)
+        if (nHavepi != 1)  Rprintf("Iteration %d: updating parameters\n", i+1);
+        #ifdef _OPENMP
+         #pragma omp parallel for //openmp
+        for(j=0;j<nG;j++)
+        {
+            gettumor(j, Cid);
+            avgparT[i][j] = p->Tavg[j];
+            sigparT[i][j] = p->Tsigma[j];
+        }
+         #else
+        for(j=0;j<nG;j++)
+        {
+            gettumor(j, Cid);
+            avgparT[i][j] = p->Tavg[j];
+            sigparT[i][j] = p->Tsigma[j];
+        }
+         #endif
+        
         
         
         // Total time expectation depending on the first five iterations
@@ -587,7 +588,7 @@ void gettumor(int genes, int h) // option h = 1 for one component; h = 2 for two
     }else{
         upps = 25;
     }
-    low = 0;
+    low = -15;  // [patched] DeMixT 1.2.2 muT lower bound
     double obj_old, obj_new;
     if(h == 1)
     {
